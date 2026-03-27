@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Mall Tour — 3D Walkthrough</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            overflow: hidden;
+            background: #050609;
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            cursor: default;
+            color: white;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            /* Safe area variables */
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+        }
+
+        /* =============================================
+           LOADING OVERLAY
+        ============================================= */
+        #loadingOverlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: radial-gradient(ellipse at 50% 60%, #0d1a2e 0%, #050609 70%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 28px;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+        }
+
+        #loadingOverlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .loader-icon {
+            position: relative;
+            width: 90px;
+            height: 90px;
+        }
+
+        .loader-icon svg {
+            width: 90px;
+            height: 90px;
+            animation: spinSlow 3s linear infinite;
+        }
+
+        .loader-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #38bdf8;
+            box-shadow: 0 0 20px #38bdf8, 0 0 40px rgba(56, 189, 248, 0.4);
+            animation: pulse 1.8s ease-in-out infinite;
+        }
+
+        @keyframes spinSlow {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: translate(-50%, -50%) scale(0.6);
+                opacity: 0.4;
+            }
+        }
+
+        .loader-title {
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.35);
+        }
+
+        .loader-bar-wrap {
+            width: 220px;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        #loaderBar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #0ea5e9, #38bdf8, #7dd3fc);
+            border-radius: 99px;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+            transition: width 0.3s ease;
+        }
+
+        #loaderPct {
+            font-size: 12px;
+            font-weight: 600;
+            color: #38bdf8;
+            letter-spacing: 1px;
+        }
+
+        #loaderStatus {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.25);
+            letter-spacing: 1px;
+        }
+
+        /* =============================================
+           INTRO / START SCREEN
+        ============================================= */
+        #introScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(5, 6, 9, 0.55);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
+
+        #introScreen.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        #introScreen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .intro-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 48px 52px;
+            max-width: 480px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+            animation: cardIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        @keyframes cardIn {
+            from {
+                opacity: 0;
+                transform: translateY(28px) scale(0.97);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .intro-badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            padding: 4px 14px;
+            border-radius: 99px;
+            margin-bottom: 20px;
+        }
+
+        .intro-title {
+            font-size: 34px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            line-height: 1.15;
+            background: linear-gradient(135deg, #fff 40%, rgba(255, 255, 255, 0.5));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .intro-sub {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 32px;
+            font-weight: 300;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 32px;
+            text-align: left;
+        }
+
+        .ctrl-item {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 12px;
+            padding: 11px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ctrl-icon {
+            font-size: 18px;
+            flex-shrink: 0;
+            line-height: 1;
+        }
+
+        .ctrl-text {
+            flex: 1;
+        }
+
+        .ctrl-key {
+            font-size: 10px;
+            font-weight: 600;
+            color: #38bdf8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: block;
+        }
+
+        .ctrl-desc {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.4);
+            font-weight: 300;
+            margin-top: 1px;
+        }
+
+        #playButton {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s;
+            box-shadow: 0 8px 30px rgba(14, 165, 233, 0.35);
+        }
+
+        #playButton:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 40px rgba(14, 165, 233, 0.5);
+        }
+
+        #playButton:active {
+            transform: translateY(0);
+            opacity: 0.9;
+        }
+
+        /* =============================================
+           PREMIUM HTML HOTSPOTS
+        ============================================= */
+        .html-hotspot {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .html-hotspot.visible {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .hs-icon-wrap {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .hs-icon {
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 15, 25, 0.65);
+            border: 1px solid rgba(56, 189, 248, 0.6);
+            border-radius: 50%;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #38bdf8;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            z-index: 2;
+        }
+
+        .hs-icon svg {
+            width: 18px;
+            height: 18px;
+            stroke-width: 2.2;
+        }
+
+        .hs-pulse {
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            border: 1px solid #38bdf8;
+            animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+            z-index: 1;
+        }
+
+        @keyframes ping {
+
+            75%,
+            100% {
+                transform: scale(1.6);
+                opacity: 0;
+            }
+        }
+
+        .hs-label {
+            background: rgba(10, 15, 25, 0.85);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 8px 16px;
+            border-radius: 99px;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            white-space: nowrap;
+            letter-spacing: 0.3px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            transform: translateX(-15px);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .html-hotspot:hover .hs-icon {
+            transform: scale(1.1);
+            background: #38bdf8;
+            color: #050609;
+            box-shadow: 0 0 30px rgba(56, 189, 248, 0.6);
+        }
+
+        .html-hotspot:hover .hs-label,
+        .html-hotspot.active .hs-label {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        /* Mobile specific: show label by default or on tap if proximity is enough */
+        @media (max-width: 768px) {
+            .html-hotspot .hs-label {
+                transform: translateX(0);
+                opacity: 0.8;
+                pointer-events: auto;
+            }
+        }
+
+        /* =============================================
+           FLOOR SELECTOR PANEL
+        ============================================= */
+        #floorPanel {
+            position: fixed;
+            right: calc(32px + var(--safe-right));
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 300;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: rgba(10, 15, 25, 0.4);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 18px 16px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.6s;
+        }
+
+        #floorPanel.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .floor-panel-title {
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2.5px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .floor-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: rgba(255, 255, 255, 0.6);
+            padding: 12px 16px 12px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-width: 170px;
+            position: relative;
+            overflow: hidden;
+            gap: 16px;
+            touch-action: auto; /* ALLOW TOUCH HERE */
+        }
+
+        .floor-btn::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: #38bdf8;
+            transform: scaleY(0);
+            transition: transform 0.3s ease;
+            transform-origin: center;
+        }
+
+        .floor-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .floor-btn.active {
+            background: linear-gradient(90deg, rgba(56, 189, 248, 0.15), rgba(56, 189, 248, 0.02));
+            border-color: rgba(56, 189, 248, 0.3);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .floor-btn.active::before {
+            transform: scaleY(1);
+        }
+
+        .floor-num {
+            background: rgba(255, 255, 255, 0.08);
+            width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.7);
+            transition: all 0.3s ease;
+        }
+
+        .floor-btn.active .floor-num {
+            background: #38bdf8;
+            color: #050609;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.5);
+        }
+
+        /* =============================================
+           SHOP POPUP
+        ============================================= */
+        .shop-popup {
+            position: fixed;
+            left: 32px;
+            top: 50%;
+            transform: translateY(-50%) translateX(-20px);
+            z-index: 400;
+            background: rgba(10, 15, 25, 0.7);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 20px;
+            padding: 24px;
+            width: 320px;
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+        }
+
+        .shop-popup.visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(-50%) translateX(0);
+            pointer-events: auto;
+        }
+
+        .shop-header {
+            margin-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 16px;
+        }
+
+        .shop-name {
+            font-size: 22px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 6px;
+            letter-spacing: -0.5px;
+        }
+
+        .shop-category {
+            font-size: 11px;
+            font-weight: 600;
+            color: #38bdf8;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            background: rgba(56, 189, 248, 0.1);
+            padding: 4px 10px;
+            border-radius: 99px;
+            display: inline-block;
+        }
+
+        .shop-desc {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.6);
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        .download-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 20px rgba(14, 165, 233, 0.3);
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(14, 165, 233, 0.4);
+        }
+
+        .download-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        .close-popup-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .close-popup-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ff5e5e;
+        }
+
+        /* =============================================
+           TOP ACTIONS (FULLSCREEN, RESET)
+        ============================================= */
+        #topActions {
+            position: fixed;
+            top: calc(24px + var(--safe-top));
+            right: calc(32px + var(--safe-right));
+            z-index: 300;
+            display: flex;
+            gap: 12px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        #topActions.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .action-btn {
+            background: rgba(10, 15, 25, 0.4);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            color: rgba(255, 255, 255, 0.7);
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            touch-action: auto; /* ALLOW TOUCH HERE */
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+            transform: translateY(-2px);
+            border-color: rgba(56, 189, 248, 0.3);
+        }
+
+        .action-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        /* =============================================
+           BOTTOM HUD BAR
+        ============================================= */
+        #hud {
+            position: fixed;
+            bottom: calc(24px + var(--safe-bottom));
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 300;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(8, 10, 18, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 99px;
+            padding: 8px 16px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        #hud.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 0 8px;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.45);
+            white-space: nowrap;
+        }
+
+        .hud-item:not(:last-child) {
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .hud-key {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 5px;
+            padding: 1px 6px;
+            font-size: 10px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.7);
+            font-family: 'Inter', monospace;
+        }
+
+        .hud-sep {
+            color: rgba(255, 255, 255, 0.15);
+            margin: 0 2px;
+        }
+
+        /* =============================================
+           MOBILE OPTIMIZATIONS
+        ============================================= */
+        .mobile-only {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .intro-card {
+                padding: 30px 24px;
+                max-width: 90%;
+            }
+
+            .controls-grid {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            #floorPanel {
+                right: calc(8px + var(--safe-right));
+                transform: translateY(-50%) translateX(120%) scale(0.75);
+                opacity: 0;
+                padding: 10px 8px;
+                gap: 8px;
+                transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease, visibility 0.4s;
+            }
+
+            #floorPanel.expanded {
+                transform: translateY(-50%) translateX(0%) scale(0.75);
+                opacity: 1;
+                visibility: visible;
+            }
+
+            .floor-toggle-btn {
+                position: fixed;
+                right: calc(8px + var(--safe-right));
+                top: 50%;
+                transform: translateY(-50%);
+                z-index: 310;
+                background: rgba(10, 15, 25, 0.6);
+                backdrop-filter: blur(20px);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                color: #38bdf8;
+                width: 44px;
+                height: 44px;
+                border-radius: 50%;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+                transition: all 0.3s;
+                touch-action: auto;
+            }
+
+            .floor-toggle-btn.panel-open {
+                right: calc(150px + var(--safe-right));
+                background: #38bdf8;
+                color: #050609;
+            }
+
+            .floor-toggle-btn.mobile-visible {
+                display: flex;
+            }
+
+            .floor-btn {
+                min-width: 125px;
+                padding: 8px 10px;
+                border-radius: 10px;
+                font-size: 12px;
+            }
+
+            #hud {
+                bottom: calc(12px + var(--safe-bottom));
+                transform: translateX(-50%) scale(0.85);
+                width: auto;
+                max-width: 95%;
+                justify-content: center;
+                padding: 6px 12px;
+                gap: 4px;
+            }
+
+            .hud-item {
+                padding: 0 4px;
+                font-size: 10px;
+            }
+
+            .shop-popup {
+                left: calc(16px + var(--safe-left));
+                right: calc(16px + var(--safe-right));
+                width: auto;
+                max-width: none;
+                bottom: calc(80px + var(--safe-bottom));
+                top: auto;
+                transform: translateY(20px);
+            }
+
+            .shop-popup.visible {
+                transform: translateY(0);
+            }
+            
+            #topActions {
+                right: calc(16px + var(--safe-right));
+                top: calc(16px + var(--safe-top));
+            }
+
+            .desktop-only {
+                display: none !important;
+            }
+
+            .mobile-only {
+                display: flex !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="loadingOverlay">
+        <div class="loader-icon">
+            <svg viewBox="0 0 90 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="45" cy="45" r="40" stroke="rgba(56,189,248,0.12)" stroke-width="2" />
+                <circle cx="45" cy="45" r="40" stroke="url(#grad)" stroke-width="2" stroke-dasharray="60 190"
+                    stroke-linecap="round" />
+                <circle cx="45" cy="45" r="28" stroke="rgba(56,189,248,0.06)" stroke-width="1.5" />
+                <circle cx="45" cy="45" r="28" stroke="rgba(56,189,248,0.4)" stroke-width="1.5"
+                    stroke-dasharray="30 146" stroke-linecap="round" />
+                <defs>
+                    <linearGradient id="grad" x1="0" y1="0" x2="90" y2="90" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#0ea5e9" />
+                        <stop offset="1" stop-color="#38bdf8" />
+                    </linearGradient>
+                </defs>
+            </svg>
+            <div class="loader-dot"></div>
+        </div>
+        <div class="loader-title">Mall Experience</div>
+        <div class="loader-bar-wrap">
+            <div id="loaderBar"></div>
+        </div>
+        <div id="loaderPct">0%</div>
+        <div id="loaderStatus">Initialising scene…</div>
+    </div>
+
+    <div id="introScreen">
+        <div class="intro-card">
+            <div class="intro-badge">3D Walkthrough</div>
+            <div class="intro-title">Grand Mall<br>Walkthrough</div>
+            <div class="intro-sub">Explore the shopping center in immersive 3D</div>
+
+            <div class="controls-grid">
+                <!-- Desktop Controls -->
+                <div class="ctrl-item desktop-only">
+                    <div class="ctrl-icon">🖱️</div>
+                    <div class="ctrl-text">
+                        <span class="ctrl-key">Right Drag</span>
+                        <span class="ctrl-desc">Look around</span>
+                    </div>
+                </div>
+                <div class="ctrl-item desktop-only">
+                    <div class="ctrl-icon">👆</div>
+                    <div class="ctrl-text">
+                        <span class="ctrl-key">Left Click</span>
+                        <span class="ctrl-desc">Walk to point</span>
+                    </div>
+                </div>
+                <div class="ctrl-item desktop-only">
+                    <div class="ctrl-icon">⌨️</div>
+                    <div class="ctrl-text">
+                        <span class="ctrl-key">W A S D</span>
+                        <span class="ctrl-desc">Walk manually</span>
+                    </div>
+                </div>
+
+                <!-- Mobile Controls -->
+                <div class="ctrl-item mobile-only">
+                    <div class="ctrl-icon">👆</div>
+                    <div class="ctrl-text">
+                        <span class="ctrl-key">Tap Floor</span>
+                        <span class="ctrl-desc">Walk to location</span>
+                    </div>
+                </div>
+                <div class="ctrl-item mobile-only">
+                    <div class="ctrl-icon">👆</div>
+                    <div class="ctrl-text">
+                        <span class="ctrl-key">Touch & Drag</span>
+                        <span class="ctrl-desc">Rotate camera</span>
+                    </div>
+                </div>
+                <div class="ctrl-item mobile-only">
+                    <div class="ctrl-icon">🎯</div>
+                    <div class="ctrl-text">
+                        <span class="ctrl-key">Tap Floor</span>
+                        <span class="ctrl-desc">Walk to location</span>
+                    </div>
+                </div>
+
+                <div class="ctrl-item">
+                    <div class="ctrl-icon">🏢</div>
+                    <div class="ctrl-text">
+                        <span class="ctrl-key">Floors</span>
+                        <span class="ctrl-desc">Quick jump panels</span>
+                    </div>
+                </div>
+            </div>
+
+            <button id="playButton">Enter Mall →</button>
+        </div>
+    </div>
+
+    <div id="hotspotsContainer"></div>
+
+    <div id="shopPopup" class="shop-popup">
+        <button class="close-popup-btn" id="closeShopPopup">✕</button>
+        <div class="shop-header">
+            <div class="shop-name" id="shopName">Store Name</div>
+            <div class="shop-category" id="shopCategory">Category</div>
+        </div>
+        <div class="shop-desc" id="shopDesc">Store description goes here.</div>
+        <div style="display: flex; gap: 8px; margin-top: 10px;">
+            <button class="download-btn" id="downloadCatalogBtn" style="flex: 1; padding: 12px 10px; font-size: 13px;">
+                <svg viewBox="0 0 24 24" style="width: 16px; margin-right: 6px;">
+                    <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+                </svg>
+                Catalog
+            </button>
+            <button class="download-btn" id="visitWebsiteBtn"
+                style="flex: 1; background: #38bdf8; color: #000; padding: 12px 10px; font-size: 13px; font-weight: 700;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                    stroke-linejoin="round" style="width: 16px; margin-right: 6px;">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+                Website
+            </button>
+        </div>
+    </div>
+
+    <button id="floorPanelToggle" class="floor-toggle-btn">
+        <svg viewBox="0 0 24 24" style="width: 24px; height: 24px; fill: currentColor;">
+            <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+        </svg>
+    </button>
+    <div id="floorPanel"></div>
+
+    <div id="topActions">
+        <button class="action-btn" id="resetViewBtn" title="Reset View">
+            <svg viewBox="0 0 24 24">
+                <path
+                    d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" />
+            </svg>
+        </button>
+        <button class="action-btn" id="fullscreenBtn" title="Toggle Fullscreen">
+            <svg viewBox="0 0 24 24">
+                <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" />
+            </svg>
+        </button>
+    </div>
+
+    <div id="hud">
+        <div class="hud-item" style="color: #38bdf8; font-weight: 800;"><span id="floorLabel">GROUND FLOOR</span></div>
+        <div style="width: 1px; height: 16px; background: rgba(255,255,255,0.1); margin: 0 4px;"></div>
+
+        <div class="desktop-only" style="display: flex; gap: 6px;">
+            <div class="hud-item"><span class="hud-key">W A S D</span><span>Move</span></div>
+            <div class="hud-item"><span class="hud-key">Right Drag</span><span>Look</span></div>
+            <div class="hud-item"><span class="hud-key">Left Click</span><span>Walk to</span></div>
+        </div>
+
+        <div class="mobile-only" style="display: flex; gap: 6px;">
+            <div class="hud-item"><span>Tap floor to walk</span></div>
+            <div class="hud-item"><span>Drag to look</span></div>
+        </div>
+    </div>
+
+
+
+    <script async src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+                "three-mesh-bvh": "https://unpkg.com/three-mesh-bvh@0.7.0/build/index.module.js"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { Sky } from 'three/addons/objects/Sky.js';
+
+        import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
+        THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+        THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
+        THREE.Mesh.prototype.raycast = acceleratedRaycast;
+
+        const IS_MOBILE = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        const WALK_SPEED = IS_MOBILE ? 420.0 : 800.0;
+        const CLICK_WALK_SPEED = IS_MOBILE ? 8.0 : 12.0; 
+        const LOOK_SPEED = IS_MOBILE ? 0.0035 : 0.0045;     // Adjust for screen size
+        const LOOK_DAMPING = 0.2;      // Smooth damping
+        const PLAYER_RADIUS = 3.0;
+        const CAMERA_HEIGHT = 10.0;
+
+        const scene = new THREE.Scene();
+
+        // Sky implementation
+        const sky = new Sky();
+        sky.scale.setScalar(100000);
+        scene.add(sky);
+
+        const skyUniforms = sky.material.uniforms;
+        skyUniforms['turbidity'].value = 2;
+        skyUniforms['rayleigh'].value = 1.2;
+        skyUniforms['mieCoefficient'].value = 0.005;
+        skyUniforms['mieDirectionalG'].value = 0.8;
+
+        const sun = new THREE.Vector3();
+        const phi = THREE.MathUtils.degToRad(30);
+        const theta = 0;
+        sun.setFromSphericalCoords(1, phi, theta);
+        sky.material.uniforms['sunPosition'].value.copy(sun);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100000);
+        camera.position.set(0, CAMERA_HEIGHT, 280);
+        const targetEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+        const currentEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+        camera.quaternion.setFromEuler(currentEuler);
+
+        // DEV TOOL
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'KeyP') {
+                const targetY = camera.position.y - 1.5;
+                console.log(`{ name: "Store Name", category: "Category", x: ${camera.position.x.toFixed(2)}, y: ${targetY.toFixed(2)}, z: ${camera.position.z.toFixed(2)} },`);
+            }
+        });
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, IS_MOBILE ? 1.0 : 1.5)); // Reduce over-sampling on mobile
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 0.85;
+        document.body.appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+        scene.add(ambientLight);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
+        directionalLight.position.copy(sun).multiplyScalar(100);
+        scene.add(directionalLight);
+
+        const markerGeometry = new THREE.CircleGeometry(0.6, 32);
+        const markerMaterial = new THREE.MeshBasicMaterial({ color: 0x00BFFF, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthTest: true, depthWrite: false });
+        const targetMarker = new THREE.Mesh(markerGeometry, markerMaterial);
+        targetMarker.renderOrder = 999;
+        targetMarker.visible = false;
+        scene.add(targetMarker);
+
+        const hoverMarker = new THREE.Group();
+        const hoverRingGeo = new THREE.RingGeometry(2.2, 1.0, 32);
+        const hoverRingMat = new THREE.MeshBasicMaterial({ color: 0x00BFFF, transparent: true, opacity: 0.4, side: THREE.DoubleSide });
+        const hoverRing = new THREE.Mesh(hoverRingGeo, hoverRingMat);
+        hoverMarker.add(hoverRing);
+
+        const hoverCoreGeo = new THREE.CircleGeometry(3.0, 42);
+        const hoverCoreMat = new THREE.MeshBasicMaterial({ color: 0x00BFFF, transparent: true, opacity: 0.2, side: THREE.DoubleSide });
+        const hoverCore = new THREE.Mesh(hoverCoreGeo, hoverCoreMat);
+        hoverMarker.add(hoverCore);
+
+        hoverMarker.rotation.x = -Math.PI / 2;
+        hoverMarker.visible = false;
+        scene.add(hoverMarker);
+
+        // ==========================================
+        // PREMIUM HTML HOTSPOTS SYSTEM
+        // ==========================================
+        const manualShops = [
+            { name: "Firstcry", category: "Kids Fashion", x: -45.31, y: 8.50, z: 66.98, websiteUrl: "https://www.firstcry.com", catalogUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf" },
+            { name: "V MART", category: "Apparel", x: -57.10, y: 8.50, z: -38.15, websiteUrl: "https://www.vmartretail.com", catalogUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf" },
+            { name: "WOW MOMO", category: "Food & Beverage", x: -60.49, y: 8.50, z: -137.38, websiteUrl: "https://wowmomo.com", catalogUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf" },
+            { name: "Baskin Robbins", category: "Ice Cream", x: -60.71, y: 8.50, z: -231.17, websiteUrl: "https://baskinrobbinsindia.com", catalogUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf" },
+            { name: "Westside", category: "Fashion", x: 60.19, y: 8.50, z: -211.80, websiteUrl: "https://www.westside.com", catalogUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf" },
+            { name: "Shoppers Stop", category: "Department Store", x: 63.40, y: 8.50, z: -150.13, websiteUrl: "https://www.shoppersstop.com", catalogUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf" },
+            { name: "Lifestyle", category: "Fashion", x: 61.21, y: 8.50, z: -8.92, websiteUrl: "https://www.lifestylestores.com", catalogUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf" },
+            { name: "Aurelia", category: "Women's Ethnic", x: 58.22, y: 8.50, z: 100.81, websiteUrl: "https://shopforaurelia.com", catalogUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf" }
+        ];
+
+        const activeHotspots = []; // Stores the logic for the projection
+        const hotspotsContainer = document.getElementById('hotspotsContainer');
+
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const introScreen = document.getElementById('introScreen');
+        const loaderBar = document.getElementById('loaderBar');
+        const loaderPct = document.getElementById('loaderPct');
+        const loaderStatus = document.getElementById('loaderStatus');
+        const playButton = document.getElementById('playButton');
+        const hud = document.getElementById('hud');
+        const floorPanel = document.getElementById('floorPanel');
+        const topActions = document.getElementById('topActions');
+        const shopPopup = document.getElementById('shopPopup');
+        const shopNameEl = document.getElementById('shopName');
+        const shopCategoryEl = document.getElementById('shopCategory');
+        const shopDescEl = document.getElementById('shopDesc');
+        const closeShopPopupBtn = document.getElementById('closeShopPopup');
+        const resetViewBtn = document.getElementById('resetViewBtn');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+        let isPlaying = false;
+
+        const downloadCatalogBtn = document.getElementById('downloadCatalogBtn');
+        const visitWebsiteBtn = document.getElementById('visitWebsiteBtn');
+
+        function openShopPopup(shop) {
+            shopNameEl.textContent = shop.name;
+            shopCategoryEl.textContent = shop.category;
+            shopDescEl.textContent = shop.desc;
+
+            downloadCatalogBtn.onclick = () => {
+                if (shop.catalogUrl && shop.catalogUrl !== '#') window.open(shop.catalogUrl, '_blank');
+                else alert('Catalog coming soon for ' + shop.name + '!');
+            };
+
+            visitWebsiteBtn.onclick = () => {
+                if (shop.websiteUrl && shop.websiteUrl !== '#') window.open(shop.websiteUrl, '_blank');
+                else alert('Website link coming soon for ' + shop.name + '!');
+            };
+
+            shopPopup.classList.add('visible');
+        }
+
+        closeShopPopupBtn.addEventListener('click', () => {
+            shopPopup.classList.remove('visible');
+        });
+
+        resetViewBtn.addEventListener('click', () => {
+            camera.position.set(0, CAMERA_HEIGHT, 320);
+            targetEuler.set(0, 0, 0, 'YXZ');
+            currentEuler.set(0, 0, 0, 'YXZ');
+            camera.quaternion.setFromEuler(currentEuler);
+            velocity.set(0, 0, 0);
+            isTeleporting = false;
+            isMovingToTarget = false;
+            targetMarker.visible = false;
+            groundY = 0;
+            document.querySelectorAll('.floor-option').forEach(b => b.classList.remove('active'));
+            document.getElementById('floorLabel').textContent = "EXTERIOR";
+        });
+
+        fullscreenBtn.addEventListener('click', () => {
+            const doc = window.document;
+            const docEl = doc.documentElement;
+
+            const requestFullScreen = docEl.requestFullscreen || docEl.mozRequestFullScreen || docEl.webkitRequestFullScreen || docEl.msRequestFullscreen;
+            const cancelFullScreen = doc.exitFullscreen || doc.mozCancelFullScreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+
+            if (!doc.fullscreenElement && !doc.mozFullScreenElement && !doc.webkitFullscreenElement && !doc.msFullscreenElement) {
+                if (requestFullScreen) {
+                    requestFullScreen.call(docEl).catch(err => console.log(err));
+                } else if (isMobile && /iPhone|iPod|iPad/.test(navigator.userAgent)) {
+                    // iOS Safari doesn't support requestFullscreen on non-video elements (except iPad)
+                    // We can at least scroll to hide address bar or just show a message
+                    alert("Fullscreen is restricted by iOS Safari. Add to Home Screen for a full experience.");
+                }
+            } else {
+                if (cancelFullScreen) {
+                    cancelFullScreen.call(doc);
+                }
+            }
+        });
+
+        playButton.addEventListener('click', () => {
+            introScreen.classList.add('hidden');
+            isPlaying = true;
+            hud.classList.add('visible');
+            floorPanel.classList.add('visible');
+            topActions.classList.add('visible');
+
+            // On mobile, keep HUD visible longer or always
+            if (!isMobile) {
+                setTimeout(() => {
+                    if (isPlaying) hud.classList.remove('visible');
+                }, 8000);
+            }
+        });
+
+        const floorPanelToggle = document.getElementById('floorPanelToggle');
+
+        if (IS_MOBILE) {
+            floorPanelToggle.classList.add('mobile-visible');
+            floorPanelToggle.addEventListener('click', () => {
+                floorPanel.classList.toggle('expanded');
+                floorPanelToggle.classList.toggle('panel-open');
+                
+                const isOpen = floorPanel.classList.contains('expanded');
+                floorPanelToggle.innerHTML = isOpen ? 
+                    '<svg viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: currentColor;"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>' :
+                    '<svg viewBox="0 0 24 24" style="width: 24px; height: 24px; fill: currentColor;"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>';
+            });
+        }
+        let groundY = 0;
+        let isTeleporting = false;
+        const targetTeleportY = new THREE.Vector3();
+
+        window.handleFloorChange = function (y, btn, floorName) {
+            const label = floorName || (btn ? (btn.dataset.floorName || btn.textContent.trim()) : null);
+            if (label) document.getElementById('floorLabel').textContent = label.toUpperCase();
+
+            teleportToFloor(y);
+            document.querySelectorAll('.floor-option').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+        };
+
+        window.teleportToFloor = function (y, name) {
+            camera.position.x = 0;
+            camera.position.z = 150;
+            targetTeleportY.set(0, y + CAMERA_HEIGHT, 150);
+            isTeleporting = true;
+            targetMarker.visible = false;
+            isMovingToTarget = false;
+            groundY = y;
+            velocity.set(0, 0, 0);
+            if (name) document.getElementById('floorLabel').textContent = name.toUpperCase();
+        };
+
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let mouseDownPos = { x: 0, y: 0 };
+        let targetPosition = new THREE.Vector3();
+        let isMovingToTarget = false;
+
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+        document.addEventListener('contextmenu', e => {
+            if (isPlaying) e.preventDefault();
+        });
+
+        let lastTouchStartTime = 0;
+        let isTouching = false;
+
+        document.addEventListener('pointerdown', (e) => {
+            if (!isPlaying || e.target.closest('.html-hotspot, .shop-popup, #topActions, #hud, #floorPanel')) return;
+
+            if (e.pointerType === 'touch') {
+                isTouching = true;
+                lastTouchStartTime = performance.now();
+            }
+
+            if (e.button === 2 || e.pointerType === 'touch') {
+                isDragging = true;
+                previousMousePosition.x = e.clientX;
+                previousMousePosition.y = e.clientY;
+            }
+
+            mouseDownPos.x = e.clientX;
+            mouseDownPos.y = e.clientY;
+        });
+
+        document.addEventListener('pointerup', (e) => {
+            if (!isPlaying) {
+                isTouching = false;
+                isDragging = false;
+                return;
+            }
+
+            if (e.button === 2 || (e.pointerType === 'touch' && isDragging)) {
+                // Short delay to distinguish tap from drag end
+                setTimeout(() => { isDragging = false; isTouching = false; }, 50);
+            }
+
+            const deltaX = Math.abs(e.clientX - mouseDownPos.x);
+            const deltaY = Math.abs(e.clientY - mouseDownPos.y);
+            const timeDiff = performance.now() - lastTouchStartTime;
+
+            // Tap detection: small movement and short duration if touch
+            const dragThreshold = isMobile ? 15 : 10;
+            const isTap = deltaX < dragThreshold && deltaY < dragThreshold && (e.pointerType !== 'touch' || timeDiff < 300);
+
+            if (isTap) {
+                // If HUD is hidden, show it
+                if (!hud.classList.contains('visible')) {
+                    hud.classList.add('visible');
+                    // On desktop, hide after timeout
+                    if (!isMobile) {
+                        setTimeout(() => {
+                            if (isPlaying) hud.classList.remove('visible');
+                        }, 5000);
+                    }
+                } else if (!e.target.closest('.html-hotspot, .shop-popup, #topActions, #hud, #floorPanel')) {
+                    handleMouseClick(e);
+                }
+            }
+        });
+
+        const mouse = new THREE.Vector2();
+        const clickRaycaster = new THREE.Raycaster();
+        window.appFloors = [];
+
+        function handleMouseClick(event) {
+            if (!isPlaying) return;
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            clickRaycaster.setFromCamera(mouse, camera);
+
+            const intersects = clickRaycaster.intersectObjects(solidObjects, false);
+
+            if (intersects.length > 0) {
+                const hit = intersects[0];
+                const objName = (hit.object.name || "").toLowerCase();
+
+                if (objName.includes('sky') || objName.includes('dome') || hit.distance > 800) return;
+
+                if (objName.includes('stair') || objName.includes('step') || objName.includes('escalat') || objName.includes('ramp') || objName.includes('lift') || objName.includes('elevat')) {
+                    const currentY = camera.position.y - CAMERA_HEIGHT;
+                    
+                    // Logic for choosing closest floor if multiple exist
+                    let targetFloor = null;
+                    let minDist = Infinity;
+                    
+                    window.appFloors.forEach(f => {
+                        const d = Math.abs(f.y - currentY);
+                        if (d > 5.0 && d < minDist) {
+                            minDist = d;
+                            targetFloor = f;
+                        }
+                    });
+
+                    if (targetFloor) {
+                        const floorIdx = window.appFloors.indexOf(targetFloor);
+                        const btns = document.querySelectorAll('.floor-option');
+                        if (btns[floorIdx]) {
+                            handleFloorChange(targetFloor.y, btns[floorIdx]);
+                        }
+                        return;
+                    }
+                }
+
+                const normalMatrix = new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld);
+                const worldNormal = hit.face.normal.clone().applyMatrix3(normalMatrix).normalize();
+                if (worldNormal.y > 0.4 && hit.point.y < camera.position.y + 5.0) {
+                    targetPosition.copy(hit.point);
+                    targetPosition.y = camera.position.y;
+                    isMovingToTarget = true;
+                    targetMarker.position.copy(hit.point);
+                    targetMarker.position.y += 0.1;
+                    targetMarker.lookAt(hit.point.x, hit.point.y + 1, hit.point.z);
+                    targetMarker.visible = true;
+                }
+            }
+        }
+
+        const hoverMouse = new THREE.Vector2();
+        const hoverRaycaster = new THREE.Raycaster();
+        let lastHoverCheck = 0;
+
+        document.addEventListener('pointermove', (e) => {
+            if (!isPlaying) return;
+            if (e.target.closest('.html-hotspot, .shop-popup, #topActions, #hud, #floorPanel')) {
+                document.body.style.cursor = 'default';
+                hoverMarker.visible = false;
+                return;
+            }
+
+            if (isDragging) {
+                const deltaX = e.clientX - previousMousePosition.x;
+                const deltaY = e.clientY - previousMousePosition.y;
+                previousMousePosition.x = e.clientX;
+                previousMousePosition.y = e.clientY;
+
+                targetEuler.y -= deltaX * LOOK_SPEED;
+                targetEuler.x -= deltaY * LOOK_SPEED;
+                const PI_2 = Math.PI / 2;
+                targetEuler.x = Math.max(-PI_2, Math.min(PI_2, targetEuler.x));
+                return;
+            }
+
+            if (isMobile) return;
+
+            if (solidObjects.length === 0) return;
+            if (performance.now() - lastHoverCheck < 50) return;
+            lastHoverCheck = performance.now();
+
+            hoverMouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            hoverMouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            hoverRaycaster.setFromCamera(hoverMouse, camera);
+
+            const hits = hoverRaycaster.intersectObjects(solidObjects, false);
+
+            if (hits.length > 0) {
+                const hit = hits[0];
+                const objName = (hit.object.name || "").toLowerCase();
+
+                if (objName.includes('sky') || objName.includes('dome') || hit.distance > 800) {
+                    document.body.style.cursor = 'default';
+                    hoverMarker.visible = false;
+                    return;
+                }
+
+                const nm = new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld);
+                const wn = hit.face.normal.clone().applyMatrix3(nm).normalize();
+                if (wn.y > 0.5 && hit.point.y < camera.position.y + 5.0) {
+                    document.body.style.cursor = 'crosshair';
+                    hoverMarker.visible = true;
+                    hoverMarker.position.lerp(hit.point, 0.2);
+                    hoverMarker.position.y = hit.point.y + 0.05;
+                } else {
+                    document.body.style.cursor = 'default';
+                    hoverMarker.visible = false;
+                }
+            } else {
+                document.body.style.cursor = 'default';
+                hoverMarker.visible = false;
+            }
+        });
+
+        let moveForward = false, moveBackward = false, moveLeft = false, moveRight = false;
+
+
+
+        document.addEventListener('keydown', (e) => {
+            if (!isPlaying) return;
+            switch (e.code) {
+                case 'ArrowUp': case 'KeyW': moveForward = true; isMovingToTarget = false; targetMarker.visible = false; break;
+                case 'ArrowLeft': case 'KeyA': moveLeft = true; isMovingToTarget = false; targetMarker.visible = false; break;
+                case 'ArrowDown': case 'KeyS': moveBackward = true; isMovingToTarget = false; targetMarker.visible = false; break;
+                case 'ArrowRight': case 'KeyD': moveRight = true; isMovingToTarget = false; targetMarker.visible = false; break;
+            }
+        });
+        document.addEventListener('keyup', (e) => {
+            switch (e.code) {
+                case 'ArrowUp': case 'KeyW': moveForward = false; break;
+                case 'ArrowLeft': case 'KeyA': moveLeft = false; break;
+                case 'ArrowDown': case 'KeyS': moveBackward = false; break;
+                case 'ArrowRight': case 'KeyD': moveRight = false; break;
+            }
+        });
+
+        window.addEventListener('blur', () => {
+            moveForward = moveBackward = moveLeft = moveRight = false;
+            isMovingToTarget = false;
+
+        });
+
+        const solidObjects = [];
+        const loader = new GLTFLoader();
+
+        loader.load('mall.glb', (gltf) => {
+            const model = gltf.scene;
+            const box = new THREE.Box3().setFromObject(model);
+            const size = box.getSize(new THREE.Vector3());
+            const center = box.getCenter(new THREE.Vector3());
+
+            let maxDim = Math.max(size.x, size.z);
+            let s = 1.0;
+            if (maxDim > 1000) s = 0.01;
+            else if (maxDim < 50) s = 500.0 / maxDim;
+
+            model.scale.set(s, s, s);
+
+            model.position.x -= center.x * s;
+            model.position.z -= center.z * s;
+            model.position.y -= box.min.y * s;
+
+            scene.add(model);
+            model.updateMatrixWorld(true);
+
+            // Build collision mesh list
+            model.traverse(c => {
+                if (c.isMesh) {
+                    c.geometry.computeBoundsTree();
+                    solidObjects.push(c);
+                }
+            });
+
+            // ==========================================
+            // BUILD DOM HOTSPOTS
+            // ==========================================
+            manualShops.forEach((config) => {
+                const shopData = {
+                    name: config.name,
+                    category: config.category,
+                    desc: "Explore our latest catalogue and exclusive brand collections inside.",
+                    catalogUrl: config.catalogUrl,
+                    websiteUrl: config.websiteUrl,
+                    position: new THREE.Vector3(config.x, config.y, config.z)
+                };
+
+                // Create HTML DOM Element
+                const hsEl = document.createElement('div');
+                hsEl.className = 'html-hotspot';
+                hsEl.innerHTML = `
+                    <div class="hs-icon-wrap">
+                        <div class="hs-pulse"></div>
+                        <div class="hs-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                        </div>
+                    </div>
+                    <div class="hs-label">${config.name}</div>
+                `;
+
+                // Click Listener
+                hsEl.addEventListener('click', (e) => {
+                    e.stopPropagation(); // Stop drag triggers
+                    openShopPopup(shopData);
+                });
+
+                hotspotsContainer.appendChild(hsEl);
+
+                // Add to loop array
+                activeHotspots.push({
+                    position: shopData.position,
+                    element: hsEl,
+                    shop: shopData
+                });
+            });
+
+            // ==========================================
+            // FOOLPROOF MANUAL FLOOR OVERRIDE (PREMIUM UI)
+            // ==========================================
+            const manualFloors = [
+                { name: "Ground Floor", y: 0, num: "G" },
+                { name: "First Floor", y: 30, num: "1" },
+                { name: "Second Floor", y: 55, num: "2" },
+                { name: "Third Floor", y: 80, num: "3" }
+            ];
+
+            window.appFloors = manualFloors;
+
+            floorPanel.innerHTML = '<div class="floor-panel-title">LEVELS</div>';
+
+            [...manualFloors].reverse().forEach((floor, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'floor-btn floor-option';
+
+                const originalIndex = manualFloors.length - 1 - index;
+                if (originalIndex === 0) btn.classList.add('active');
+
+                btn.innerHTML = `
+                    <span>${floor.name}</span>
+                    <div class="floor-num">${floor.num}</div>
+                `;
+
+                btn.addEventListener('click', () => {
+                    window.handleFloorChange(floor.y, btn, floor.name);
+                });
+
+                floorPanel.appendChild(btn);
+            });
+
+            loaderBar.style.width = '100%';
+            loaderPct.textContent = '100%';
+            loaderStatus.textContent = 'Ready';
+            setTimeout(() => { loadingOverlay.classList.add('hidden'); introScreen.classList.add('visible'); }, 400);
+        }, (xhr) => {
+            const pct = xhr.total ? Math.round((xhr.loaded / xhr.total) * 100) : 0;
+            const clampedPct = Math.min(100, pct); // Prevent over 100%
+            loaderBar.style.width = clampedPct + '%';
+            loaderPct.textContent = clampedPct + '%';
+            loaderStatus.textContent = 'Loading geometry…';
+        }, (error) => {
+            console.error('Error loading mall.glb:', error);
+            loaderStatus.textContent = 'Error — Check console for details';
+            loaderStatus.style.color = '#f87171';
+        });
+
+        const velocity = new THREE.Vector3();
+        const direction = new THREE.Vector3();
+        const forwardVector = new THREE.Vector3();
+        const rightVector = new THREE.Vector3();
+        const moveDir = new THREE.Vector3();
+        const rayOrigin = new THREE.Vector3();
+        const downDirection = new THREE.Vector3(0, -1, 0);
+        const raycaster = new THREE.Raycaster();
+        const downRaycaster = new THREE.Raycaster();
+        let prevTime = performance.now();
+
+        const _tempV1 = new THREE.Vector3();
+        const _tempV2 = new THREE.Vector3();
+        const _tempV3 = new THREE.Vector3();
+        const _tempV4 = new THREE.Vector3();
+        const _tempM1 = new THREE.Matrix3();
+        const _upDir = new THREE.Vector3(0, 1, 0);
+
+        // Raycaster strictly for calculating HTML Hotspot visibility
+        const occlusionRaycaster = new THREE.Raycaster();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = performance.now();
+            if (isPlaying) {
+                const delta = Math.min((time - prevTime) / 1000, 0.05);
+
+                camera.getWorldDirection(forwardVector);
+                forwardVector.y = 0;
+                forwardVector.normalize();
+                rightVector.crossVectors(forwardVector, camera.up);
+
+                const damping = 25.0;
+                velocity.x -= velocity.x * damping * delta;
+                velocity.z -= velocity.z * damping * delta;
+
+                if (Math.abs(velocity.x) < 0.001) velocity.x = 0;
+                if (Math.abs(velocity.z) < 0.001) velocity.z = 0;
+
+                direction.z = Number(moveForward) - Number(moveBackward);
+                direction.x = Number(moveRight) - Number(moveLeft);
+                direction.normalize();
+                if (moveForward || moveBackward) velocity.z -= direction.z * WALK_SPEED * delta;
+                if (moveLeft || moveRight) velocity.x -= direction.x * WALK_SPEED * delta;
+
+                const checkWall = (pos, dir, dist) => {
+                    for (let angle of [0, 0.4, -0.4]) {
+                        _tempV1.copy(dir);
+                        if (angle !== 0) _tempV1.applyAxisAngle(_upDir, angle);
+
+                        for (let dh of [2.0, 5.0]) {
+                            rayOrigin.set(pos.x, pos.y - dh, pos.z);
+                            raycaster.set(rayOrigin, _tempV1);
+
+                            const hits = raycaster.intersectObjects(solidObjects, false);
+                            if (hits.length > 0 && hits[0].distance < dist) {
+                                _tempM1.getNormalMatrix(hits[0].object.matrixWorld);
+                                _tempV2.copy(hits[0].face.normal).applyMatrix3(_tempM1).normalize();
+                                
+                                // Ignore surfaces that are primarily floor-like (stairs/slopes)
+                                const name = (hits[0].object.name || "").toLowerCase();
+                                if (_tempV2.y > 0.55 || name.includes('stair') || name.includes('step')) continue;
+                                
+                                return true;
+                            }
+                        }
+                    }
+                    return false;
+                };
+
+                if (isMovingToTarget) {
+                    _tempV1.set(targetPosition.x, 0, targetPosition.z);
+                    _tempV2.set(camera.position.x, 0, camera.position.z);
+                    const d = _tempV1.distanceTo(_tempV2);
+
+                    if (d < 0.1) {
+                        camera.position.x = targetPosition.x;
+                        camera.position.z = targetPosition.z;
+                        isMovingToTarget = false;
+                        targetMarker.visible = false;
+                    } else {
+                        _tempV3.subVectors(targetPosition, camera.position).normalize();
+                        _tempV3.y = 0;
+                        _tempV3.normalize();
+                        if (checkWall(camera.position, _tempV3, PLAYER_RADIUS + 0.5)) {
+                            isMovingToTarget = false;
+                            targetMarker.visible = false;
+                        } else {
+                        // Use dynamic alpha for easing: starts moderate, slows as it approaches
+                        const distToTarget = _tempV1.distanceTo(_tempV2);
+                        const easeAlpha = Math.min(CLICK_WALK_SPEED * delta * (distToTarget > 1.0 ? 1.0 : 0.6), 0.15);
+                        
+                        camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetPosition.x, easeAlpha);
+                        camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetPosition.z, easeAlpha);
+                        }
+                    }
+                }
+
+                // Smooth rotation damping
+                currentEuler.x = THREE.MathUtils.lerp(currentEuler.x, targetEuler.x, LOOK_DAMPING);
+                currentEuler.y = THREE.MathUtils.lerp(currentEuler.y, targetEuler.y, LOOK_DAMPING);
+                camera.quaternion.setFromEuler(currentEuler);
+
+                if (solidObjects.length > 0) {
+                    if (Math.abs(velocity.z) > 0.01) {
+                        moveDir.copy(forwardVector).multiplyScalar(velocity.z < 0 ? 1 : -1);
+                        if (checkWall(camera.position, moveDir, PLAYER_RADIUS)) velocity.z = 0;
+                    }
+                    if (Math.abs(velocity.x) > 0.01) {
+                        moveDir.copy(rightVector).multiplyScalar(velocity.x < 0 ? 1 : -1);
+                        if (checkWall(camera.position, moveDir, PLAYER_RADIUS)) velocity.x = 0;
+                    }
+                }
+
+                if (solidObjects.length > 0) {
+                    _tempV1.copy(camera.position);
+                    _tempV2.copy(forwardVector).multiplyScalar(-velocity.z).addScaledVector(rightVector, -velocity.x).normalize();
+
+                    _tempV3.copy(camera.position).addScaledVector(_tempV2, 3.5);
+
+                    let foundHit = false;
+                    let bestHitY = -Infinity;
+
+                    for (let i = 0; i < 2; i++) {
+                        const p = (i === 0) ? _tempV1 : _tempV3;
+                        downRaycaster.set(p, downDirection);
+
+                        const hits = downRaycaster.intersectObjects(solidObjects, false);
+
+                        if (hits.length > 0) {
+                            for (let j = 0; j < hits.length; j++) {
+                                const hit = hits[j];
+                                _tempM1.getNormalMatrix(hit.object.matrixWorld);
+                                _tempV4.copy(hit.face.normal).applyMatrix3(_tempM1).normalize();
+                                const name = (hit.object.name || "").toLowerCase();
+                                const isBarrier = name.includes('grill') || name.includes('rail') || name.includes('fence') || name.includes('barrier') || name.includes('guard');
+
+                                if (_tempV4.y > 0.65 && !isBarrier) {
+                                    const stepDiff = hit.point.y - groundY;
+
+                                    if (stepDiff < 3.0 && stepDiff > -4.0) {
+                                        bestHitY = Math.max(bestHitY, hit.point.y);
+                                        foundHit = true;
+                                        break;
+                                    }
+                                }
+                                if (j > 5) break;
+                            }
+                        }
+                    }
+                    if (foundHit) groundY = bestHitY;
+                }
+
+                if (isTeleporting) {
+                    camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetTeleportY.y, 0.12);
+                    if (Math.abs(camera.position.y - targetTeleportY.y) < 0.01) {
+                        camera.position.y = targetTeleportY.y;
+                        isTeleporting = false;
+                    }
+                } else {
+                    camera.position.y = THREE.MathUtils.lerp(camera.position.y, groundY + CAMERA_HEIGHT, 0.2);
+                }
+
+                camera.position.addScaledVector(forwardVector, -velocity.z * delta);
+                camera.position.addScaledVector(rightVector, -velocity.x * delta);
+
+                // ==========================================
+                // RENDER HTML HOTSPOTS ON SCREEN
+                // ==========================================
+                activeHotspots.forEach(hs => {
+                    _tempV1.copy(hs.position);
+                    _tempV1.project(camera); // Convert 3D position to 2D screen coordinate
+
+                    // Check if hotspot is behind the camera
+                    if (_tempV1.z > 1) {
+                        if (hs.element.classList.contains('visible')) {
+                            hs.element.classList.remove('visible');
+                            hs.element.style.removeProperty('opacity');
+                        }
+                        return;
+                    }
+
+                    // Distance constraints for proximity visibility
+                    const distToHotspot = camera.position.distanceTo(hs.position);
+                    const MAX_VISIBILITY_DISTANCE = 40.0;
+                    const FADE_START_DISTANCE = 25.0; // Distance at which fade-out begins
+
+                    // Check if hotspot is out of range
+                    if (distToHotspot > MAX_VISIBILITY_DISTANCE) {
+                        if (hs.element.classList.contains('visible')) {
+                            hs.element.classList.remove('visible');
+                            hs.element.style.removeProperty('opacity');
+                        }
+                        return;
+                    }
+
+                    // Occlusion Check (Hides marker if it's behind a wall)
+                    // THROTTLED for performance: only check every few frames or based on distance
+                    const frameCount = Math.floor(time / 16); 
+                    const shouldCheckOcclusion = (frameCount % 3 === 0) || distToHotspot < 15;
+
+                    if (shouldCheckOcclusion && solidObjects.length > 0) {
+                        _tempV2.subVectors(hs.position, camera.position).normalize();
+                        occlusionRaycaster.set(camera.position, _tempV2);
+                        const hits = occlusionRaycaster.intersectObjects(solidObjects, false);
+
+                        if (hits.length > 0 && hits[0].distance < (distToHotspot - 5)) {
+                            hs.isOccluded = true;
+                        } else {
+                            hs.isOccluded = false;
+                        }
+                    }
+
+                    if (hs.isOccluded) {
+                        if (hs.element.classList.contains('visible')) {
+                            hs.element.classList.remove('visible');
+                            hs.element.style.removeProperty('opacity');
+                        }
+                        return;
+                    }
+
+                    // Calculate smooth fade-in/out opacity based on distance for a premium feel
+                    let calculatedOpacity = 1.0;
+                    if (distToHotspot > FADE_START_DISTANCE) {
+                        calculatedOpacity = 1.0 - ((distToHotspot - FADE_START_DISTANCE) / (MAX_VISIBILITY_DISTANCE - FADE_START_DISTANCE));
+                    }
+                    calculatedOpacity = Math.max(0, Math.min(1, calculatedOpacity));
+
+                    // It's visible! Update coordinates on screen
+                    const x = (_tempV1.x * 0.5 + 0.5) * window.innerWidth;
+                    const y = (_tempV1.y * -0.5 + 0.5) * window.innerHeight;
+
+                    hs.element.style.left = `${x}px`;
+                    hs.element.style.top = `${y}px`;
+                    hs.element.style.opacity = calculatedOpacity.toFixed(3);
+
+                    if (!hs.element.classList.contains('visible')) {
+                        hs.element.classList.add('visible');
+                    }
+                });
+            }
+            prevTime = time;
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+
+</html>
